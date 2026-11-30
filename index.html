@@ -41,7 +41,10 @@ svg{flex:none}
 .nav-it span{display:grid;gap:1px;min-width:0}.nav-it.nav-sub{padding:7px 12px 7px 44px}.nav-it.nav-sub b{font-size:14px;font-weight:600;color:var(--muted)}.nav-it.nav-sub svg{width:16px;height:16px}.nav-it b{font-size:15px}.nav-it small{color:var(--muted);font-size:12.5px}.nav-list .menu-h{padding-top:16px}
 #custDlg{width:min(1500px,calc(100vw - 24px));height:min(900px,calc(100vh - 24px))}
 #invDlg{width:min(1500px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}
-#lineDlg{width:min(1400px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}#plDlg{width:min(1600px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}
+#lineDlg{width:min(1400px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}#ivView{width:min(1000px,calc(100vw - 24px));height:min(1100px,calc(100vh - 24px))}
+.iv-vwrap{display:grid;grid-template-rows:auto 1fr;height:100%}.iv-vwrap .ml-top .spacer{flex:1}.iv-vwrap .ml-top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.iv-vwrap .ln-pages canvas{width:min(100%,900px)}
+.iv-vsheet{width:816px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.iv-vsheet .sheet{box-shadow:none}.iv-vimg{max-width:min(100%,900px);height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.iv-vmsg{color:#fff;font:500 15px var(--ui);margin:40px 16px;text-align:center;max-width:460px}
+.ivd-pv img{cursor:zoom-in}.ivd-pvb{display:flex;gap:8px;margin-top:10px}.ivd-pvb .btn{flex:1;justify-content:center}#plDlg{width:min(1600px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}
 .ln-wrap{grid-template-rows:auto minmax(0,1fr) auto}.ln-main{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);min-height:0}
 .ln-form{overflow:auto;padding:16px 18px;border-right:1px solid var(--line);display:grid;gap:14px;align-content:start}.ln-form .field{margin:0}.ln-form h4{margin:4px 0 0;font:700 12.5px var(--ui);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .ln-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ln-togs{display:flex;flex-wrap:wrap;gap:6px}
@@ -1516,6 +1519,12 @@ dialog.page[open]>.lg-wrap>:not(.ml-top){animation:pgIn .32s var(--ease) both}
   </div>
 </dialog>
 <div class="hm-tip" id="hmTip" role="tooltip" hidden></div>
+<dialog id="ivView" aria-label="Sell sheet preview">
+  <div class="lg-wrap iv-vwrap">
+    <div class="ml-top"><h2 id="ivViewT">Sell sheet</h2><span class="spacer"></span><a class="btn sm ghost" id="ivViewDrive" target="_blank" rel="noopener">Open in Drive ↗</a><button class="btn sm" id="ivViewDl" type="button">Download</button><button class="btn icon sm ghost" id="ivViewClose" type="button" aria-label="Close">✕</button></div>
+    <div class="ln-prev"><div class="ln-pages" id="ivViewPages" aria-label="Sell sheet pages"></div></div>
+  </div>
+</dialog>
 <dialog id="lineDlg" aria-label="Line sheet">
   <div class="lg-wrap ln-wrap">
     <div class="ml-top"><h2>Line sheet</h2><span class="note" id="lnSum"></span><button class="btn icon sm ghost" id="lnClose" type="button" aria-label="Close">✕</button></div>
@@ -4993,7 +5002,7 @@ function renderInv(bg){if(!invDlg.open)return;const F=IV.folder,items=IV.items;I
       <button class="btn sm${IV.rec?' primary':' ghost'}" type="button" id="ivRecBtn" aria-pressed="${!!IV.rec}" title="Every stock adjustment: date, product, in or out, customer, invoice">Stock records</button>
       <button class="btn sm ghost" type="button" id="ivFieldsBtn" title="Choose the information shown on the cards and in the list">Show info</button>
       <button class="btn sm ghost" type="button" id="ivExport" title="Download the inventory as a spreadsheet (CSV)">Export</button><button class="btn sm primary" type="button" id="ivLine" title="Make one PDF with several products: the ticked ones, or everything shown">Line sheet${IV.sel.size?` (${IV.sel.size})`:''}</button></div>
-    ${IV.sel.size?`<div class="iv-bulk" role="toolbar" aria-label="Selected products"><b>${IV.sel.size} selected</b><span class="spacer"></span><button class="btn sm" type="button" data-ivbulk="on">Mark active</button><button class="btn sm" type="button" data-ivbulk="off">Mark inactive</button><button class="btn sm" type="button" data-ivbulk="allout" title="Record everything left as gone out: they move to Inactive as Out of stock">All out</button><button class="btn sm" type="button" data-ivbulk="restock" title="Undo their in &amp; out entries: stock goes back to what the sell sheets say (the entries stay in Stock records)">Back in stock</button><button class="btn sm" type="button" data-ivbulk="star">★ Star</button><button class="btn sm" type="button" data-ivbulk="unstar">Unstar</button><button class="btn sm" type="button" data-ivbulk="line">Line sheet</button><button class="btn sm" type="button" id="ivBulkDl" data-ivbulk="dl" title="Download the ticked products' files from Drive, all in one zip">Download</button><button class="btn sm" type="button" data-ivbulk="all">Select all shown</button><button class="btn sm" type="button" data-ivbulk="clear">Clear</button></div>`:''}
+    ${IV.sel.size?`<div class="iv-bulk" role="toolbar" aria-label="Selected products"><b>${IV.sel.size} selected</b><span class="spacer"></span><button class="btn sm" type="button" data-ivbulk="on">Mark active</button><button class="btn sm" type="button" data-ivbulk="off">Mark inactive</button><button class="btn sm" type="button" data-ivbulk="allout" title="Record everything left as gone out: they move to Inactive as Out of stock">All out</button><button class="btn sm" type="button" data-ivbulk="restock" title="Undo their in &amp; out entries: stock goes back to what the sell sheets say (the entries stay in Stock records)">Back in stock</button><button class="btn sm" type="button" data-ivbulk="star">★ Star</button><button class="btn sm" type="button" data-ivbulk="unstar">Unstar</button><button class="btn sm" type="button" data-ivbulk="line">Line sheet</button><button class="btn sm" type="button" id="ivBulkDl" data-ivbulk="dl" title="Download the ticked products' files from Drive, each as its own file">Download</button><button class="btn sm" type="button" data-ivbulk="all">Select all shown</button><button class="btn sm" type="button" data-ivbulk="clear">Clear</button></div>`:''}
     ${IV.rec?ivRecHTML():`<div class="iv-cats">${cats.length?`<button class="iv-cat" type="button" data-ivcat="" aria-pressed="${!IV.cat}">All<small>${items.length}</small></button>${cats.map(([c,n])=>`<button class="iv-cat" type="button" data-ivcat="${esc(c)}" aria-pressed="${IV.cat===c}">${esc(c)}<small>${n}</small></button>`).join('')}`:''}</div>
     ${!items.length&&!IV.busy?'<div class="iv-empty"><h3>No sell sheets in this folder yet</h3><p>Add PDF or Word sell sheets to the folder in Google Drive (Save to Drive from this site works too), then click Refresh.</p></div>'
       :!shown.length?`<div class="iv-empty"><p>${IV.status==='inactive'&&!nOff?'No inactive products. Mark a product inactive (in its panel, or tick several) to hide it from the active list without deleting anything.':'Nothing matches.'}</p></div>`
@@ -5006,8 +5015,9 @@ function renderInvDetail(force){const d=$('#ivDetail');
   if(IV.add){d.hidden=false;d.innerHTML=ivAddHTML();return;}const x=IV.items.find(i=>i.key===IV.open);if(!x){d.hidden=true;d.innerHTML='';d.dataset.sig='';return;}d.hidden=false;
   const s=x.sum,full=IV.full.get(x.file+'|'+x.mod),sz=s?.showSizes&&s?.sizes?.length,mv=ivStock(x).io.some(m=>m.c);
   const pv=full||x.thumb||x.photo;
-  d.innerHTML=`<div class="ivd-b"><div><div class="ivd-pv">${pv?`<img src="${pv}" alt="Sell sheet ${esc(invTitle(x))}">`:`<div class="iv-ph" style="--c:${esc(s?.theme||'#1F2A44')}">${esc(initials(invTitle(x)))}</div>`}</div>
-      ${x.photos?.length>1||(x.photo&&x.thumb)?`<div class="ivd-photos">${x.thumb?`<img src="${x.thumb}" alt="Sell sheet" data-ivpv="sheet" title="The sell sheet">`:''}${(x.photos||[]).map((p,i)=>`<img src="${p}" alt="Photo ${i+1}" data-ivpv="${i}" title="Photo ${i+1}">`).join('')}</div>`:''}</div>
+  d.innerHTML=`<div class="ivd-b"><div><div class="ivd-pv">${pv?`<img src="${pv}" alt="Sell sheet ${esc(invTitle(x))}" data-ivview title="See the full sell sheet">`:`<div class="iv-ph" style="--c:${esc(s?.theme||'#1F2A44')}">${esc(initials(invTitle(x)))}</div>`}</div>
+      ${x.photos?.length>1||(x.photo&&x.thumb)?`<div class="ivd-photos">${x.thumb?`<img src="${x.thumb}" alt="Sell sheet" data-ivpv="sheet" title="The sell sheet">`:''}${(x.photos||[]).map((p,i)=>`<img src="${p}" alt="Photo ${i+1}" data-ivpv="${i}" title="Photo ${i+1}">`).join('')}</div>`:''}
+      ${x.files?.length?`<div class="ivd-pvb"><button class="btn sm" type="button" data-ivview>View sell sheet</button><button class="btn sm" type="button" id="ivdDl" data-ivd-dl>Download</button></div>`:''}</div>
     <div><div class="ivd-h">${x.cat?`<span class="iv-sync">${esc(x.path||x.cat)}</span>`:''}<h3>${esc(invTitle(x))}</h3>${x.type?`<span class="iv-type">${esc(x.type)}</span> `:''}${s?.code?`<span class="iv-code">ITEM CODE · ${esc(s.code)}</span>`:''}${s?.price?`<span class="iv-price">${esc(s.price)}</span>`:''}</div>
       <div class="ivd-state">${ivOos(x)?`<label class="switch"><input type="checkbox" data-ivd-active disabled><span class="sw-ui" aria-hidden="true"></span><span><b class="iv-oos">Out of stock</b><small>Everything has gone out, so it's under Inactive. Record stock coming in (below) to make it active again.</small></span></label>`:`<label class="switch"><input type="checkbox" data-ivd-active ${ivOn(x)?'checked':''}><span class="sw-ui" aria-hidden="true"></span><span><b>${ivOn(x)?'Active':'Inactive'}</b><small>${x.fst?`From your Drive folder “${esc(IV.tree?.get(x.ids?.[x.fsi])?.name||(x.fst==='on'?'Active':'Inactive'))}”. Switching moves the file${x.files.length>1?'s':''} to your ${x.fst==='on'?'Inactive':'Active'} folder.`:ivOn(x)?'Shown in the active list':'Hidden from the active list; nothing is deleted'}</small></span></label>`}
         <button class="iv-chip" type="button" data-ivstar="${esc(x.key)}" aria-pressed="${!!ivm(mk(x)).star}">${ivm(mk(x)).star?'★ Starred':'☆ Star'}</button></div>
@@ -5105,33 +5115,50 @@ function ivRecListHTML(){const rows=ivRecFiltered(),live=rows.filter(r=>!r.m.voi
     ${rows.slice(0,1500).map(({m,x,title,code})=>`<tr${x?` data-iv="${esc(x.key)}" tabindex="0" title="Open ${esc(title)}"`:''} class="${m.void?'void':''}"><td title="Recorded ${esc(DTF_WHEN.format(m.at))}">${esc(ioDayTxt(m))}</td><td><b>${esc(title)}</b>${code?`<div class="iv-code">${esc(code)}</div>`:''}</td><td>${esc(m.c||'Whole item')}</td>
       <td><span class="ivs-q q-${m.d}">${m.d==='out'?'Out':'In'}</span>${m.void?` <span class="iv-sync">undone${m.vby?' by '+esc(m.vby):''}</span>`:''}</td><td class="num"><span class="ivs-q q-${m.d}">${m.d==='out'?'−':'+'}${ivNF.format(m.n)}</span></td><td>${esc(m.who||'')}</td><td>${esc(m.inv||'')}</td><td>${esc(m.note||'')}</td><td>${esc(m.by||'')}</td></tr>`).join('')}</tbody></table></div>
     ${rows.length>1500?'<p class="iv-sync">Showing the newest 1,500. Narrow the dates or export the CSV for all of them.</p>':''}`;}
-// download the files of several products at once: one file is saved as it is, more go in one zip
+// download the files of one or several products: each file is saved on its own
 const IV_DLK={PDF:'PDF',Word:'Word',Doc:'Word',JPG:'Picture',PNG:'Picture'};
-function ivDlMenu(btn,keys){const its=keys.map(k=>IV.items.find(x=>x.key===k)).filter(x=>x&&x.files?.length);if(!its.length){toast('Those products have no files to download.');return;}
+const ivMime=k=>Object.keys(INV_MIMES).find(m=>INV_MIMES[m]===k);
+function ivDlMenu(btn,keys){const its=keys.map(k=>IV.items.find(x=>x.key===k)).filter(x=>x&&x.files?.length);if(!its.length){toast('There are no files to download.');return;}
   const n={};for(const x of its)for(const f of x.files){const k=IV_DLK[f.kind]||f.kind;n[k]=(n[k]||0)+1;}const kinds=Object.keys(n),all=Object.values(n).reduce((a,b)=>a+b,0);
   if(kinds.length<2){ivDlMany(its,'');return;}
-  popMenu(btn,`<span class="menu-h">Download ${its.length} product${its.length>1?'s':''}</span><button type="button" role="menuitem" data-ivdl=""><b>All files</b><small>${all} file${all>1?'s':''} (${kinds.join(', ')})</small></button>${kinds.map(k=>`<button type="button" role="menuitem" data-ivdl="${esc(k)}"><b>${esc(k)} only</b><small>${n[k]} file${n[k]>1?'s':''}</small></button>`).join('')}`,
+  popMenu(btn,`<span class="menu-h">Download ${its.length>1?its.length+' products':esc(invTitle(its[0]))}</span><button type="button" role="menuitem" data-ivdl=""><b>All files</b><small>${all} file${all>1?'s':''} (${kinds.join(', ')})</small></button>${kinds.map(k=>`<button type="button" role="menuitem" data-ivdl="${esc(k)}"><b>${esc(k)} only</b><small>${n[k]} file${n[k]>1?'s':''}</small></button>`).join('')}`,
     (e,m)=>{const b=e.target.closest('[data-ivdl]');if(!b)return;m.classList.add('hide');ivDlMany(its,b.dataset.ivdl);})?.querySelector('button')?.focus();}
 async function ivDlMany(its,kind){if(IV.dlBusy){toast('Already downloading. Please wait.');return;}
-  const files=its.flatMap(x=>x.files.filter(f=>!kind||(IV_DLK[f.kind]||f.kind)===kind).map(f=>({f,x})));if(!files.length){toast('Nothing to download.');return;}
+  const files=its.flatMap(x=>x.files.filter(f=>!kind||(IV_DLK[f.kind]||f.kind)===kind));if(!files.length){toast('Nothing to download.');return;}
   let t;try{t=await invToken(true);}catch(e){toast(e.message,6000);return;}if(!t){toast('Sign in to Google to download from Drive.');return;}
-  IV.dlBusy=true;const got=[],bad=[];let done=0;toast(`Downloading 0 of ${files.length}…`,60000);
-  try{if(files.length>1)loadScript('jszip').catch(()=>{});
-    const q=[...files],work=async()=>{while(q.length){const it=q.shift();
-      try{got.push({it,file:await invDownload(t,{id:it.f.id,name:it.f.name,mimeType:Object.keys(INV_MIMES).find(m=>INV_MIMES[m]===it.f.kind)})});}catch(e){bad.push(it.f.name);}
-      toast(`Downloading ${++done} of ${files.length}…`,60000);}};
-    await Promise.all(Array.from({length:Math.min(4,files.length)},work));
-    if(!got.length){toast('Couldn\'t download '+(files.length>1?'those files':'that file')+' from Drive. Please try again.',6000);return;}
-    if(files.length===1){await save(got[0].file.name,got[0].file);return;}
-    await loadScript('jszip');const z=new JSZip(),used=new Set();
-    got.sort((a,b)=>files.indexOf(a.it)-files.indexOf(b.it));
-    for(const{file}of got){let nm=file.name.replace(/[\\/:*?"<>|]+/g,'-')||'file',i=1;const dot=nm.lastIndexOf('.'),base=dot>0?nm.slice(0,dot):nm,ext=dot>0?nm.slice(dot):'';
-      while(used.has(nm.toLowerCase()))nm=`${base} (${++i})${ext}`;used.add(nm.toLowerCase());z.file(nm,file);}
-    const d=new Date(),ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    await save(`sell-sheets-${ymd}.zip`,await z.generateAsync({type:'blob'}));
-    if(bad.length)setTimeout(()=>toast(`${bad.length} file${bad.length>1?'s':''} couldn't be downloaded: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}`,8000),2500);}
-  catch(e){toast('Couldn\'t make the download. Please try again.',6000);}
+  IV.dlBusy=true;const bad=[];let ok=0;
+  try{for(let i=0;i<files.length;i++){const f=files[i];if(files.length>1)toast(`Downloading ${i+1} of ${files.length}…`,60000);
+      let file;try{file=await invDownload(t,{id:f.id,name:f.name,mimeType:ivMime(f.kind)});}catch(e){bad.push(f.name);continue;}
+      await save(file.name,file);ok++;
+      // browsers drop downloads that start at the same moment, so space them out a little
+      if(i<files.length-1)await new Promise(r=>setTimeout(r,500));}
+    if(bad.length)toast(`${bad.length} file${bad.length>1?'s':''} couldn't be downloaded from Drive: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}`,8000);
+    else if(files.length>1)toast(`Downloaded ${ok} files`,4000);}
   finally{IV.dlBusy=false;}}
+// the real sell sheet, full size: every page of the PDF, or the sheet saved inside a Word file
+const ivView=$('#ivView');
+function ivSheetHTML(sh){const o=S;S=sh;try{return sheetHTML(true);}finally{S=o;}}
+async function ivViewOpen(x){const pg=$('#ivViewPages'),seq=IV.vseq=(IV.vseq||0)+1;IV.vkey=x.key;
+  $('#ivViewT').textContent=invTitle(x);$('#ivViewDl').hidden=!x.files?.length;$('#ivViewDrive').href=x.files?.[0]?.link||('https://drive.google.com/file/d/'+encodeURIComponent(x.files?.[0]?.id||'')+'/view');
+  pg.innerHTML='<p class="iv-vmsg">Loading the sell sheet…</p>';if(!ivView.open)ivView.showModal();
+  const msg=m=>{if(seq===IV.vseq)pg.innerHTML=`<p class="iv-vmsg">${m}</p>`;};
+  const f=x.files?.find(f=>f.kind==='PDF')||x.files?.find(f=>f.kind==='Word'||f.kind==='Doc')||x.files?.[0];if(!f){msg('No file to show.');return;}
+  let t,file;try{t=await invToken(true);if(!t){msg('Sign in to Google to see the sell sheet.');return;}file=await invDownload(t,{id:f.id,name:f.name,mimeType:ivMime(f.kind)});}
+  catch(e){msg(esc(e.message||'Couldn\'t download it from Drive.'));return;}if(seq!==IV.vseq)return;
+  try{if(f.kind==='JPG'||f.kind==='PNG'){const u=URL.createObjectURL(file),im=new Image();im.className='iv-vimg';im.alt=invTitle(x);im.src=u;im.onload=()=>setTimeout(()=>URL.revokeObjectURL(u),1000);pg.replaceChildren(im);return;}
+    if(f.kind==='PDF'){await loadScript('pdfjs');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=LIBS.pdfjs.replace(/pdf(\.min)?\.js$/,'pdf.worker$1.js');
+      const pdf=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,w=Math.min(900,Math.max(300,pg.clientWidth-36)),dpr=Math.min(2,window.devicePixelRatio||1),cvs=[];
+      for(let n=1;n<=pdf.numPages;n++){if(seq!==IV.vseq)return;const p=await pdf.getPage(n),vp=p.getViewport({scale:w*dpr/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.setAttribute('aria-label',`Page ${n} of ${pdf.numPages}`);
+        await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;cvs.push(c);}
+      pdf.destroy?.();if(seq===IV.vseq)pg.replaceChildren(...cvs);return;}
+    let sh;try{sh=await readSheetFile(file);}catch(_){msg('This Word file wasn\'t made on this site, so it can\'t be shown here. Open it in Drive instead.');return;}if(seq!==IV.vseq)return;
+    if(sh.style?.font)loadFont(sh.style.font);
+    const host=document.createElement('div');host.className='exporting iv-vsheet';host.innerHTML=ivSheetHTML(sh);host.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+    pg.replaceChildren(host);host.style.zoom=Math.min(1,(pg.clientWidth-36)/816);}
+  catch(e){console.error(e);msg('Couldn\'t show this sell sheet. Open it in Drive instead.');}}
+$('#ivViewClose').onclick=()=>ivView.close();
+ivView.addEventListener('close',()=>{IV.vseq=(IV.vseq||0)+1;$('#ivViewPages').replaceChildren();});
+$('#ivViewDl').onclick=e=>{const x=IV.items.find(i=>i.key===IV.vkey);if(x)ivDlMenu(e.currentTarget,[x.key]);};
 function ivRecCsv(){const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d[\d.,]*$/.test(v))v="'"+v;return`"${v.replace(/"/g,'""')}"`;};
   const rows=ivRecFiltered().map(({m,title,code})=>[ioDay(m),title,code,m.c||'Whole item',m.d==='out'?'Out':'In',m.d==='out'?-m.n:m.n,m.who||'',m.inv||'',m.note||'',m.by||'',m.at?new Date(m.at).toISOString():'',m.void?'Undone '+new Date(m.void).toISOString()+(m.vby?' by '+m.vby:''):''].map(q).join(','));
   save(`Stock records ${dayStr(Date.now())}.csv`,new Blob(['\uFEFF'+['Date,Product,Item code,Colour,In/Out,Pieces,To/From,Invoice/PO #,Note,Recorded by,Recorded at,Undone',...rows].join('\r\n')],{type:'text/csv'}));}
@@ -5188,6 +5215,8 @@ invDlg.addEventListener('click',async e=>{const t=e.target;
   const card=t.closest('[data-iv]');if(card){IV.add=null;IV.open=IV.open===card.dataset.iv?null:card.dataset.iv;$$('#ivBody [data-iv]').forEach(c=>c.classList.toggle('on',c.dataset.iv===IV.open));renderInvDetail();return;}
   const v=t.closest('[data-ivview]');if(v){IV.view=v.dataset.ivview;lsSet('ss-inv-view',IV.view);renderInv();return;}
   const c=t.closest('[data-ivcat]');if(c){IV.cat=c.dataset.ivcat;renderInv();return;}
+  if(t.closest('#ivDetail [data-ivview]')){const x=IV.items.find(i=>i.key===IV.open);if(x)ivViewOpen(x);return;}
+  const dlb=t.closest('[data-ivd-dl]');if(dlb){const x=IV.items.find(i=>i.key===IV.open);if(x)ivDlMenu(dlb,[x.key]);return;}
   const pvb=t.closest('[data-ivpv]');if(pvb){const im=$('#ivDetail .ivd-pv img');if(im)im.src=pvb.dataset.ivpv==='sheet'?((x=>x&&IV.full.get(x.file+'|'+x.mod))(IV.items.find(i=>i.key===IV.open))||pvb.src):(IV.items.find(i=>i.key===IV.open)?.photo&&pvb.dataset.ivpv==='0'?IV.items.find(i=>i.key===IV.open).photo:pvb.src);return;}
   const iod=t.closest('[data-ivsdel]');if(iod){const x=IV.items.find(i=>i.key===IV.open);if(!x)return;const was=ivOos(x);ivVoid(x,[iod.dataset.ivsdel]);
     toast(was&&!ivOos(x)?`Undone. ${invTitle(x)} is back in stock.`:!was&&ivOos(x)?`Undone. ${invTitle(x)} is now out of stock.`:'Undone');renderInv();return;}
