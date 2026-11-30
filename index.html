@@ -4993,7 +4993,7 @@ function renderInv(bg){if(!invDlg.open)return;const F=IV.folder,items=IV.items;I
       <button class="btn sm${IV.rec?' primary':' ghost'}" type="button" id="ivRecBtn" aria-pressed="${!!IV.rec}" title="Every stock adjustment: date, product, in or out, customer, invoice">Stock records</button>
       <button class="btn sm ghost" type="button" id="ivFieldsBtn" title="Choose the information shown on the cards and in the list">Show info</button>
       <button class="btn sm ghost" type="button" id="ivExport" title="Download the inventory as a spreadsheet (CSV)">Export</button><button class="btn sm primary" type="button" id="ivLine" title="Make one PDF with several products: the ticked ones, or everything shown">Line sheet${IV.sel.size?` (${IV.sel.size})`:''}</button></div>
-    ${IV.sel.size?`<div class="iv-bulk" role="toolbar" aria-label="Selected products"><b>${IV.sel.size} selected</b><span class="spacer"></span><button class="btn sm" type="button" data-ivbulk="on">Mark active</button><button class="btn sm" type="button" data-ivbulk="off">Mark inactive</button><button class="btn sm" type="button" data-ivbulk="allout" title="Record everything left as gone out: they move to Inactive as Out of stock">All out</button><button class="btn sm" type="button" data-ivbulk="restock" title="Undo their in &amp; out entries: stock goes back to what the sell sheets say (the entries stay in Stock records)">Back in stock</button><button class="btn sm" type="button" data-ivbulk="star">★ Star</button><button class="btn sm" type="button" data-ivbulk="unstar">Unstar</button><button class="btn sm" type="button" data-ivbulk="line">Line sheet</button><button class="btn sm" type="button" data-ivbulk="all">Select all shown</button><button class="btn sm" type="button" data-ivbulk="clear">Clear</button></div>`:''}
+    ${IV.sel.size?`<div class="iv-bulk" role="toolbar" aria-label="Selected products"><b>${IV.sel.size} selected</b><span class="spacer"></span><button class="btn sm" type="button" data-ivbulk="on">Mark active</button><button class="btn sm" type="button" data-ivbulk="off">Mark inactive</button><button class="btn sm" type="button" data-ivbulk="allout" title="Record everything left as gone out: they move to Inactive as Out of stock">All out</button><button class="btn sm" type="button" data-ivbulk="restock" title="Undo their in &amp; out entries: stock goes back to what the sell sheets say (the entries stay in Stock records)">Back in stock</button><button class="btn sm" type="button" data-ivbulk="star">★ Star</button><button class="btn sm" type="button" data-ivbulk="unstar">Unstar</button><button class="btn sm" type="button" data-ivbulk="line">Line sheet</button><button class="btn sm" type="button" id="ivBulkDl" data-ivbulk="dl" title="Download the ticked products' files from Drive, all in one zip">Download</button><button class="btn sm" type="button" data-ivbulk="all">Select all shown</button><button class="btn sm" type="button" data-ivbulk="clear">Clear</button></div>`:''}
     ${IV.rec?ivRecHTML():`<div class="iv-cats">${cats.length?`<button class="iv-cat" type="button" data-ivcat="" aria-pressed="${!IV.cat}">All<small>${items.length}</small></button>${cats.map(([c,n])=>`<button class="iv-cat" type="button" data-ivcat="${esc(c)}" aria-pressed="${IV.cat===c}">${esc(c)}<small>${n}</small></button>`).join('')}`:''}</div>
     ${!items.length&&!IV.busy?'<div class="iv-empty"><h3>No sell sheets in this folder yet</h3><p>Add PDF or Word sell sheets to the folder in Google Drive (Save to Drive from this site works too), then click Refresh.</p></div>'
       :!shown.length?`<div class="iv-empty"><p>${IV.status==='inactive'&&!nOff?'No inactive products. Mark a product inactive (in its panel, or tick several) to hide it from the active list without deleting anything.':'Nothing matches.'}</p></div>`
@@ -5105,6 +5105,33 @@ function ivRecListHTML(){const rows=ivRecFiltered(),live=rows.filter(r=>!r.m.voi
     ${rows.slice(0,1500).map(({m,x,title,code})=>`<tr${x?` data-iv="${esc(x.key)}" tabindex="0" title="Open ${esc(title)}"`:''} class="${m.void?'void':''}"><td title="Recorded ${esc(DTF_WHEN.format(m.at))}">${esc(ioDayTxt(m))}</td><td><b>${esc(title)}</b>${code?`<div class="iv-code">${esc(code)}</div>`:''}</td><td>${esc(m.c||'Whole item')}</td>
       <td><span class="ivs-q q-${m.d}">${m.d==='out'?'Out':'In'}</span>${m.void?` <span class="iv-sync">undone${m.vby?' by '+esc(m.vby):''}</span>`:''}</td><td class="num"><span class="ivs-q q-${m.d}">${m.d==='out'?'−':'+'}${ivNF.format(m.n)}</span></td><td>${esc(m.who||'')}</td><td>${esc(m.inv||'')}</td><td>${esc(m.note||'')}</td><td>${esc(m.by||'')}</td></tr>`).join('')}</tbody></table></div>
     ${rows.length>1500?'<p class="iv-sync">Showing the newest 1,500. Narrow the dates or export the CSV for all of them.</p>':''}`;}
+// download the files of several products at once: one file is saved as it is, more go in one zip
+const IV_DLK={PDF:'PDF',Word:'Word',Doc:'Word',JPG:'Picture',PNG:'Picture'};
+function ivDlMenu(btn,keys){const its=keys.map(k=>IV.items.find(x=>x.key===k)).filter(x=>x&&x.files?.length);if(!its.length){toast('Those products have no files to download.');return;}
+  const n={};for(const x of its)for(const f of x.files){const k=IV_DLK[f.kind]||f.kind;n[k]=(n[k]||0)+1;}const kinds=Object.keys(n),all=Object.values(n).reduce((a,b)=>a+b,0);
+  if(kinds.length<2){ivDlMany(its,'');return;}
+  popMenu(btn,`<span class="menu-h">Download ${its.length} product${its.length>1?'s':''}</span><button type="button" role="menuitem" data-ivdl=""><b>All files</b><small>${all} file${all>1?'s':''} (${kinds.join(', ')})</small></button>${kinds.map(k=>`<button type="button" role="menuitem" data-ivdl="${esc(k)}"><b>${esc(k)} only</b><small>${n[k]} file${n[k]>1?'s':''}</small></button>`).join('')}`,
+    (e,m)=>{const b=e.target.closest('[data-ivdl]');if(!b)return;m.classList.add('hide');ivDlMany(its,b.dataset.ivdl);})?.querySelector('button')?.focus();}
+async function ivDlMany(its,kind){if(IV.dlBusy){toast('Already downloading. Please wait.');return;}
+  const files=its.flatMap(x=>x.files.filter(f=>!kind||(IV_DLK[f.kind]||f.kind)===kind).map(f=>({f,x})));if(!files.length){toast('Nothing to download.');return;}
+  let t;try{t=await invToken(true);}catch(e){toast(e.message,6000);return;}if(!t){toast('Sign in to Google to download from Drive.');return;}
+  IV.dlBusy=true;const got=[],bad=[];let done=0;toast(`Downloading 0 of ${files.length}…`,60000);
+  try{if(files.length>1)loadScript('jszip').catch(()=>{});
+    const q=[...files],work=async()=>{while(q.length){const it=q.shift();
+      try{got.push({it,file:await invDownload(t,{id:it.f.id,name:it.f.name,mimeType:Object.keys(INV_MIMES).find(m=>INV_MIMES[m]===it.f.kind)})});}catch(e){bad.push(it.f.name);}
+      toast(`Downloading ${++done} of ${files.length}…`,60000);}};
+    await Promise.all(Array.from({length:Math.min(4,files.length)},work));
+    if(!got.length){toast('Couldn\'t download '+(files.length>1?'those files':'that file')+' from Drive. Please try again.',6000);return;}
+    if(files.length===1){await save(got[0].file.name,got[0].file);return;}
+    await loadScript('jszip');const z=new JSZip(),used=new Set();
+    got.sort((a,b)=>files.indexOf(a.it)-files.indexOf(b.it));
+    for(const{file}of got){let nm=file.name.replace(/[\\/:*?"<>|]+/g,'-')||'file',i=1;const dot=nm.lastIndexOf('.'),base=dot>0?nm.slice(0,dot):nm,ext=dot>0?nm.slice(dot):'';
+      while(used.has(nm.toLowerCase()))nm=`${base} (${++i})${ext}`;used.add(nm.toLowerCase());z.file(nm,file);}
+    const d=new Date(),ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    await save(`sell-sheets-${ymd}.zip`,await z.generateAsync({type:'blob'}));
+    if(bad.length)setTimeout(()=>toast(`${bad.length} file${bad.length>1?'s':''} couldn't be downloaded: ${bad.slice(0,3).join(', ')}${bad.length>3?'…':''}`,8000),2500);}
+  catch(e){toast('Couldn\'t make the download. Please try again.',6000);}
+  finally{IV.dlBusy=false;}}
 function ivRecCsv(){const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d[\d.,]*$/.test(v))v="'"+v;return`"${v.replace(/"/g,'""')}"`;};
   const rows=ivRecFiltered().map(({m,title,code})=>[ioDay(m),title,code,m.c||'Whole item',m.d==='out'?'Out':'In',m.d==='out'?-m.n:m.n,m.who||'',m.inv||'',m.note||'',m.by||'',m.at?new Date(m.at).toISOString():'',m.void?'Undone '+new Date(m.void).toISOString()+(m.vby?' by '+m.vby:''):''].map(q).join(','));
   save(`Stock records ${dayStr(Date.now())}.csv`,new Blob(['\uFEFF'+['Date,Product,Item code,Colour,In/Out,Pieces,To/From,Invoice/PO #,Note,Recorded by,Recorded at,Undone',...rows].join('\r\n')],{type:'text/csv'}));}
@@ -5141,6 +5168,7 @@ invDlg.addEventListener('click',async e=>{const t=e.target;
   const bk=t.closest('[data-ivbulk]');if(bk){const a=bk.dataset.ivbulk,keys=[...IV.sel];
     if(a==='clear')IV.sel.clear();else if(a==='all')invShown().forEach(x=>IV.sel.add(x.key));
     else if(a==='line'){openLine(keys);return;}
+    else if(a==='dl'){ivDlMenu(bk,keys);return;}
     else if(a==='allout'){const its=keys.map(k=>IV.items.find(x=>x.key===k)).filter(x=>x&&ivStock(x).left>0);if(!its.length){toast('Nothing left to take out of those.');renderInv();return;}
       if(!confirm(`Record everything left of ${its.length} product${its.length>1?'s':''} as gone out? ${its.length>1?'They':'It'} will move to Inactive, labelled Out of stock.`)){renderInv();return;}
       for(const x of its)ivRecord(x,'out',ivStock(x).left,'','All out',true);toast(`${its.length} product${its.length>1?'s':''} out of stock, now under Inactive`);IV.sel.clear();}
