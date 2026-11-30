@@ -959,6 +959,17 @@ kbd{font:600 11.5px var(--mono);border:1px solid var(--line2);border-bottom-widt
 .ml-split.v::after{top:0;bottom:0;left:4px;width:3px}.ml-split.h::after{left:0;right:0;top:3px;height:3px}
 .ml-split:hover::after,.ml-split:focus-visible::after,.ml-split.drag::after{opacity:.75}
 .cu-groups:empty+.ml-split{display:none}
+.ml-cust[data-tab=cust] #cuGroups,.ml-cust[data-tab=cust] #mlSpG,.ml-cust[data-tab=grp] #mlSpG,.ml-cust[data-tab=grp] #cuList,.ml-cust[data-tab=grp] #cuAll{display:none!important}
+.ml-cust[data-tab=grp] #cuGroups{display:grid;gap:4px;max-height:none;flex:1 1 auto;min-height:80px;align-content:start}
+.gr-row{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 10px}
+.gr-row.on{border-color:var(--accent);background:var(--accent-soft)}
+.gr-row input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+#cuGroups .gr-row button{display:flex;align-items:center;gap:8px;border:0;border-radius:6px;background:none;padding:4px 2px;font:600 14px var(--ui);color:var(--ink);cursor:pointer;text-align:left;min-width:0}
+.gr-row button i{width:10px;height:10px;border-radius:50%;background:var(--gc);flex:none}.gr-row button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-row button small{color:var(--muted);font-weight:500;font-size:12.5px;white-space:nowrap}.gr-row button:hover span{text-decoration:underline}
+#cuGroups .gr-row.nn-row button{color:var(--bad)}.gr-row.nn-row{grid-template-columns:1fr}
+.cu-filt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.cu-filt .gchip{margin-left:0}
 #mailDlg.ml-dragging,#mailDlg.ml-dragging *{user-select:none}#mailDlg.ml-dragging iframe{pointer-events:none}
 .ml-zoom{display:flex;align-items:center;gap:2px}.ml-zv{border:0;background:none;color:var(--muted);font:600 13px var(--ui);min-width:48px;cursor:pointer;padding:4px 2px;border-radius:6px}.ml-zv:hover{background:var(--raise);color:var(--ink)}
 .ml-cust{border-right:1px solid var(--line);background:var(--raise);padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
@@ -1377,8 +1388,9 @@ dialog.page[open]>.lg-wrap>:not(.ml-top){animation:pgIn .32s var(--ease) both}
     <div class="ml-main">
       <section class="ml-cust" aria-label="Who gets it">
         <div class="ml-ch"><h3 class="ml-sh"><span class="ml-step" aria-hidden="true">1</span>Who gets it</h3><span class="bgrp"><button class="lnk" id="cuAll" type="button">Select shown</button><button class="lnk" id="cuNone" type="button">Clear</button><button class="lnk" id="cuGrp" type="button" hidden aria-haspopup="menu" title="Put the ticked customers in a group">Group ticked</button></span></div>
-        <div class="seg ml-aud" id="mlAud" role="group" aria-label="Send to"><button type="button" data-aud="cust" aria-pressed="true">Customers</button><button type="button" data-aud="lead" aria-pressed="false">Leads</button></div>
+        <div class="seg ml-aud" id="mlAud" role="group" aria-label="Send to"><button type="button" data-tab="cust" aria-pressed="true">Customers</button><button type="button" data-tab="grp" aria-pressed="false">Groups</button><button type="button" data-tab="lead" aria-pressed="false">Leads</button></div>
         <input class="in" id="cuSearch" type="search" placeholder="Search customers, or pick a group" aria-label="Search customers or pick a group" autocomplete="off"><small class="cu-count" id="cuCount"></small>
+        <div class="cu-filt" id="cuFilt" hidden></div>
         <div class="cu-groups" id="cuGroups"></div>
         <div class="ml-split h" id="mlSpG" data-sp="g" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Resize the groups and the customer list" title="Drag to resize. Double-click to reset."></div>
         <div class="cu-list" id="cuList"></div>
@@ -2976,7 +2988,24 @@ const infoKeysRaw=()=>{const ks=[];for(const c of CU.list)for(const k of Object.
 // search text matches any field; picked groups narrow to customers in any of them
 const custMatch=(c,q,gsel)=>(!gsel.size||(gs=>grpsOf(c).some(g=>gs.has(gKey(g))))(gExpand(gsel)))&&(!q||hay(c).includes(q));
 const cuShown=()=>{const q=CU.q.trim().toLowerCase();return cuSorted().filter(c=>(!CU.nn||noName(c))&&custMatch(c,q,CU.gsel));};
-function renderCust(reset){renderAud();if(MAIL.aud==='lead'){cuGrpBtn();renderLeadPick();return;}const nn=nnCount();if(!nn)CU.nn=false;
+let MLTAB='cust';
+const grpMembers=k=>{const d=gDesc(k);return CU.list.filter(c=>grpsOf(c).some(g=>d.has(gKey(g))));};
+function renderGroupTab(){const q=CU.q.trim().toLowerCase(),out=[],nn=nnCount();let n=0;
+  const walk=(nds,d)=>{for(const nd of nds){const hit=!q||gPath(nd.k).toLowerCase().includes(q);if(hit){n++;const m=grpMembers(nd.k),t=m.filter(c=>CU.sel.has(ck(c.email))).length,all=m.length&&t===m.length;
+      out.push(`<div class="gr-row${all?' on':''}" style="--gc:${gColor(nd.name)};margin-left:${d*16}px"><input type="checkbox" data-gtick="${esc(nd.k)}" ${all?'checked':''} ${t&&!all?'data-part':''} ${m.length?'':'disabled'} aria-label="Tick everyone in ${esc(nd.name)}" title="Tick everyone in this group"><button type="button" data-gshow="${esc(nd.k)}" title="Show the customers in ${esc(gPath(nd.k))}"><i></i><span>${esc(nd.name)}</span><small>${t?t+' of ':''}${m.length}</small></button></div>`);}
+    walk(nd.kids,q?0:d+1);}};
+  walk(gTree().roots,0);
+  if(nn&&(!q||'no name'.includes(q)))out.push(`<div class="gr-row nn-row"><button type="button" data-nnshow title="Show customers without a name, so you can add one"><span>⚠ No name</span><small>${nn}</small></button></div>`);
+  $('#cuGroups').innerHTML=out.join('')||`<div class="cu-empty">${allGroups().length?'No groups match.':'No groups yet. Tick customers, then use “Group ticked” to put them in a group.'}</div>`;
+  $$('#cuGroups [data-part]').forEach(i=>i.indeterminate=true);
+  $('#cuCount').textContent=`${n} group${n===1?'':'s'}`+(CU.sel.size?` · ${CU.sel.size} customer${CU.sel.size>1?'s':''} ticked`:'');
+  $('#cuFilt').hidden=true;renderChips();renderSync();cuGrpBtn();}
+function renderFilt(){const f=$('#cuFilt'),gs=[...CU.gsel];f.hidden=!gs.length&&!CU.nn;if(f.hidden)return;
+  f.innerHTML='Showing only:'+gs.map(k=>`<span class="gchip" style="--gc:${gColor(k)}">${esc(gPath(k))}<button type="button" data-unf="${esc(k)}" aria-label="Stop filtering by ${esc(gPath(k))}">×</button></span>`).join('')
+    +(CU.nn?'<span class="gchip" style="--gc:var(--bad)">No name<button type="button" data-unnn aria-label="Stop showing only customers without a name">×</button></span>':'')
+    +'<button class="lnk" type="button" data-unall>Show all</button>';}
+function renderCust(reset){renderAud();if(MAIL.aud==='lead'){$('#cuFilt').hidden=true;cuGrpBtn();renderLeadPick();return;}const nn=nnCount();if(!nn)CU.nn=false;
+  if(MLTAB==='grp'){renderGroupTab();return;}renderFilt();
   $('#cuGroups').innerHTML=groupToggles(CU.gsel)
     +(nn?`<button type="button" class="nn-chip" data-nn aria-pressed="${CU.nn}" title="Show only customers without a name, so you can add one">⚠ No name (${nn})</button>`:'');
   const shown=cuShown();CU.rows=shown;CU.n=Math.min(shown.length,Math.max(60,reset?0:CU.n||0));
@@ -3011,7 +3040,12 @@ function cuUpsert(edit,v){const email=String(v.email||'').trim();if(!EMAIL_RE.te
 $('#cuAdd').onclick=()=>openCustomer('new');
 let cuQt=0;$('#cuSearch').addEventListener('input',e=>{CU.q=e.target.value;clearTimeout(cuQt);cuQt=setTimeout(()=>renderCust(true),90);});
 $('#cuGroups').addEventListener('click',e=>{if(MAIL.aud==='lead')return;if(e.target.closest('[data-nn]')){CU.nn=!CU.nn;renderCust(true);return;}const b=e.target.closest('[data-gtog]');if(!b)return;const k=b.dataset.gtog;CU.gsel.has(k)?CU.gsel.delete(k):CU.gsel.add(k);renderCust(true);});
-groupSuggest($('#cuSearch'),{off:()=>MAIL.aud==='lead',selected:()=>CU.gsel,pick:k=>{CU.gsel.has(k)?CU.gsel.delete(k):CU.gsel.add(k);CU.q='';renderCust(true);}});
+$('#cuGroups').addEventListener('change',e=>{const k=e.target.dataset.gtick;if(!k)return;const m=grpMembers(k).map(c=>ck(c.email)),all=m.every(x=>CU.sel.has(x));
+  m.forEach(x=>all?CU.sel.delete(x):CU.sel.add(x));renderCust();});
+$('#cuGroups').addEventListener('click',e=>{if(MLTAB!=='grp')return;const b=e.target.closest('[data-gshow],[data-nnshow]');if(!b)return;
+  if(b.dataset.gshow){CU.gsel=new Set([b.dataset.gshow]);CU.nn=false;}else{CU.gsel=new Set();CU.nn=true;}MLTAB='cust';CU.q='';$('#cuSearch').value='';renderCust(true);});
+$('#cuFilt').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.unf)CU.gsel.delete(t.dataset.unf);else if('unnn' in t.dataset)CU.nn=false;else if('unall' in t.dataset){CU.gsel=new Set();CU.nn=false;}renderCust(true);});
+groupSuggest($('#cuSearch'),{off:()=>MAIL.aud==='lead'||MLTAB==='grp',selected:()=>CU.gsel,pick:k=>{CU.gsel.has(k)?CU.gsel.delete(k):CU.gsel.add(k);CU.q='';renderCust(true);}});
 $('#cuList').addEventListener('change',e=>{const u=e.target.dataset.use;
   if(u){const c=CU.list.find(c=>ck(c.email)===u);if(!c)return;c.use=[e.target.value];c.upd=Date.now();cuSave();renderChips();return;}
   const ld=e.target.dataset.ld;if(ld){e.target.checked?LSEL.add(ld):LSEL.delete(ld);e.target.closest('.cu').classList.toggle('on',e.target.checked);renderLeadPick();return;}
@@ -3118,8 +3152,8 @@ function renderTrack(){if(MAIL.plain)MAIL.track=MAIL.aud;const t=MAIL.track||'cu
   $('#mlTrackNote').textContent=t==='lead'?(a==='lead'?'Shows on their lead card. Typed addresses are added as leads.':'These customers are added as leads (and to the Leads group in Customers). Typed addresses become leads too.')
     :a==='lead'?'These leads become customers when it\'s sent, and it shows in the customer pipeline.':'Shows in the customer pipeline.';}
 $('#mlTrack').addEventListener('click',e=>{const b=e.target.closest('[data-track]');if(!b)return;MAIL.track=b.dataset.track;renderTrack();updMode();});
-function renderAud(){const lead=MAIL.aud==='lead';$$('#mlAud button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aud===MAIL.aud)));$('#mlAud').hidden=MAIL.kind==='follow';
-  $('#cuBtns').hidden=lead;$('#ldBtns').hidden=!lead;$('#cuSearch').placeholder=lead?'Search leads':'Search customers, or pick a group';$('#cuSearch').setAttribute('aria-label',$('#cuSearch').placeholder);
+function renderAud(){const lead=MAIL.aud==='lead';if(lead)MLTAB='lead';else if(MLTAB==='lead'||MAIL.kind==='follow')MLTAB='cust';$$('#mlAud button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===MLTAB)));$('#mlAud').hidden=MAIL.kind==='follow';$('#mailDlg .ml-cust').dataset.tab=MLTAB;
+  $('#cuBtns').hidden=lead;$('#ldBtns').hidden=!lead;$('#cuSearch').placeholder=lead?'Search leads':MLTAB==='grp'?'Search groups':'Search customers, or pick a group';$('#cuSearch').setAttribute('aria-label',$('#cuSearch').placeholder);
   renderTrack();$('#mlTo').placeholder=lead?'Tick leads, or type email addresses separated by commas':'Tick customers, or type email addresses separated by commas';}
 // "Email only": a lead email with no sell sheet; it has its own saved wording and is tracked in Leads
 async function setPlain(v){if(!!MAIL.plain===v)return true;
@@ -3128,7 +3162,8 @@ async function setPlain(v){if(!!MAIL.plain===v)return true;
 async function setAud(a){if(MAIL.aud===a)return;
   if(MAIL.kind==='new'&&tplDirty()){const r=await ask({title:'Keep your changes?',body:`You changed the wording of this email. The ${a==='lead'?'lead':'customer'} email has its own wording.`,ok:'Save them first',alt:'Switch without saving',cancel:'Stay here'});if(!r)return;if(r==='ok')saveTpl();}
   MAIL.aud=a;MAIL.track=a;CU.q='';$('#cuSearch').value='';renderHow();if(MAIL.kind==='new')loadWording();renderAud();renderCust(true);updTpl();schedPreview();}
-$('#mlAud').addEventListener('click',e=>{const b=e.target.closest('[data-aud]');if(b)setAud(b.dataset.aud);});
+$('#mlAud').addEventListener('click',async e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab,a=t==='lead'?'lead':'cust';
+  if(MAIL.aud!==a){await setAud(a);if(MAIL.aud!==a)return;}if(MLTAB===t)return;MLTAB=t;CU.q='';$('#cuSearch').value='';renderCust(true);});
 const leadGot=(l,sid)=>MAIL.plain?LG.list.filter(e=>e.cust==='lead:'+l.id&&e.plain).sort((a,b)=>b.at-a.at)[0]:LG.list.filter(e=>e.cust==='lead:'+l.id&&e.sheetId===sid).sort((a,b)=>b.at-a.at)[0];
 function renderLeadPick(){const q=CU.q.trim().toLowerCase(),all=CRM.leads.filter(l=>!l.conv),sid=MAIL.line?'line:'+MAIL.line.id:S.id;
   const cnt=k=>all.filter(l=>k==='hot'?l.temp==='hot':l.stage===k).length,chips=[['','All',all.length],...PL_COLS.filter(([k])=>k!=='ordered'&&cnt(k)).map(([k,n])=>[k,n,cnt(k)]),...(cnt('hot')?[['hot','Hot',cnt('hot')]]:[])];
@@ -4390,7 +4425,7 @@ $('#mlShare').onclick=async()=>{if(MAIL.line){try{const fl=[new File([MAIL.line.
     if(!navigator.canShare({files})){mlStatus('This browser can\'t share these files. Download them and attach them yourself.',true);return;}
     await navigator.share({files,title:$('#mlSubj').value,text:fillTokens($('#mlMsg').value,null)});}
   catch(e){if(e.name!=='AbortError')mlStatus('Sharing failed: '+e.message,true);else mlStatus('');}};
-function openMail(opts){$('#mlOpts').open=false;MAIL.presetId='';MAIL.line=opts?.line||null;MAIL.plain=!!opts?.plain&&!opts?.line;cuLoad();lgLoad();crmLoad();MAIL.aud=opts?.aud==='lead'||(MAIL.plain&&opts?.aud!=='cust')?'lead':'cust';MAIL.track=MAIL.aud;LPF='';CU.q='';$('#cuSearch').value='';
+function openMail(opts){$('#mlOpts').open=false;MAIL.presetId='';MAIL.line=opts?.line||null;MAIL.plain=!!opts?.plain&&!opts?.line;cuLoad();lgLoad();crmLoad();MAIL.aud=opts?.aud==='lead'||(MAIL.plain&&opts?.aud!=='cust')?'lead':'cust';MAIL.track=MAIL.aud;MLTAB=MAIL.aud;LPF='';CU.q='';$('#cuSearch').value='';
   if(opts?.pick){if(MAIL.aud==='lead'){LSEL.clear();LSEL.add(opts.pick);}else CU.sel.add(opts.pick);}
   const cc=!!($('#mlCc').value||$('#mlBcc').value);$('#mlCcRow').hidden=!cc;$('#mlCcBtn').hidden=cc;$('#mlMore').open=MAIL.att.some(k=>k!=='pdf')||MAIL.show.length>0;CU.sel=new Set([...CU.sel].filter(k=>CU.list.some(c=>ck(c.email)===k)));const a=authGet();if(a)MAIL.prov=a.prov;syncNow();
   inlineCache=null;MAIL.kind=MAIL.line?'line':'new';loadWording();
