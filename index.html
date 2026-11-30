@@ -44,6 +44,10 @@ svg{flex:none}
 #lineDlg{width:min(1400px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}#ivView{width:min(1000px,calc(100vw - 24px));height:min(1100px,calc(100vh - 24px))}
 .iv-vwrap{display:grid;grid-template-rows:auto 1fr;height:100%}.iv-vwrap .ml-top .spacer{flex:1}.iv-vwrap .ml-top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.iv-vwrap .ln-pages canvas{width:min(100%,900px)}
 .iv-vsheet{width:816px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.iv-vsheet .sheet{box-shadow:none}.iv-vimg{max-width:min(100%,900px);height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.iv-vmsg{color:#fff;font:500 15px var(--ui);margin:40px 16px;text-align:center;max-width:460px}
+.iv-detail{animation:ivdin .3s cubic-bezier(.2,.8,.2,1)}.iv-detail.ivd-out{animation:ivdout .24s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+@keyframes ivdin{from{transform:translateX(60px);opacity:0}}@keyframes ivdout{to{transform:translateX(60px);opacity:0}}
+@media (max-width:760px){@keyframes ivdin{from{transform:translateY(40px);opacity:0}}@keyframes ivdout{to{transform:translateY(40px);opacity:0}}}
+.ivd-x{position:absolute;top:12px;right:14px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:50%;width:34px;height:34px}.ivd-h{padding-right:44px}
 .ivd-pv img{cursor:zoom-in}.ivd-pvb{display:flex;gap:8px;margin-top:10px}.ivd-pvb .btn{flex:1;justify-content:center}#plDlg{width:min(1600px,calc(100vw - 24px));height:min(940px,calc(100vh - 24px))}
 .ln-wrap{grid-template-rows:auto minmax(0,1fr) auto}.ln-main{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);min-height:0}
 .ln-form{overflow:auto;padding:16px 18px;border-right:1px solid var(--line);display:grid;gap:14px;align-content:start}.ln-form .field{margin:0}.ln-form h4{margin:4px 0 0;font:700 12.5px var(--ui);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -439,7 +443,7 @@ html.dark .wh-wrap{--up:#5c8de3;--beam:#f08a3a;--fill:#2a2017;--fill-line:#6b452
 .iv-list .num{text-align:right;font-variant-numeric:tabular-nums}
 .iv-empty{max-width:560px;margin:40px auto;text-align:center;display:grid;gap:12px;justify-items:center}.iv-empty svg{width:56px;height:56px;color:var(--accent-fg)}.iv-empty h3{margin:0;font-size:20px}.iv-empty p{margin:0;color:var(--muted);line-height:1.5}
 .iv-empty .row{display:flex;gap:8px;width:100%;max-width:460px}.iv-empty .row .in{flex:1;min-width:0}
-.iv-detail{position:absolute;top:0;right:0;bottom:0;width:min(900px,100%);z-index:6;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(10,14,22,.2);background:var(--panel);display:grid;grid-template-rows:minmax(0,1fr) auto;animation:cpin .2s var(--ease)}
+.iv-detail{position:absolute;top:0;right:0;bottom:0;width:min(900px,100%);z-index:6;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(10,14,22,.2);background:var(--panel);display:grid;grid-template-rows:minmax(0,1fr) auto}
 .ivd-b{overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding:22px 24px}
 .ivd-pv{background:var(--raise);border:1px solid var(--line);border-radius:12px;overflow:hidden;align-self:start;position:sticky;top:0}.ivd-pv img{display:block;width:100%;height:auto;background:#fff}.ivd-pv .iv-ph{aspect-ratio:4/5}
 .ivd-photos{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ivd-photos img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
@@ -1190,7 +1194,7 @@ dialog.page[open]>.lg-wrap>:not(.ml-top){animation:pgIn .32s var(--ease) both}
 .iv-grid.anim .iv-card,.pl-board.anim .pl-card{animation:cardIn .36s var(--ease) both}
 .iv-grid.anim .iv-card:nth-child(2){animation-delay:.03s}.iv-grid.anim .iv-card:nth-child(3){animation-delay:.06s}.iv-grid.anim .iv-card:nth-child(4){animation-delay:.09s}.iv-grid.anim .iv-card:nth-child(5){animation-delay:.12s}.iv-grid.anim .iv-card:nth-child(6){animation-delay:.15s}.iv-grid.anim .iv-card:nth-child(n+7){animation-delay:.18s}
 /* panels and menus */
-.iv-detail,.cp-detail{animation:cpin .26s var(--ease)}
+.cp-detail{animation:cpin .26s var(--ease)}
 .menu:not(.hide),.acct-menu:not(.hide){animation:menuIn .16s var(--ease)}@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 .toast,#toast{transition:transform .25s var(--spring),opacity .2s}
 .pg-nav a[aria-current=page]{animation:tabOn .25s var(--spring)}@keyframes tabOn{from{transform:scale(.92)}to{transform:none}}
@@ -5009,10 +5013,16 @@ function renderInv(bg){if(!invDlg.open)return;const F=IV.folder,items=IV.items;I
       :IV.view==='list'?ivListHTML(shown):ivCardsHTML(shown)}`}`;
   $('#ivScroll').scrollTop=scroll;if(focus==='ivQ'){const q=$('#ivQ');q.focus();q.setSelectionRange(q.value.length,q.value.length);}
   renderInvDetail(!bg&&!IV.add);}
+// the product panel slides in when opened and slides back out when closed
+const ivNoMotion=()=>document.documentElement.classList.contains('mo-off')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ivDetailShow(d){clearTimeout(d._out);d.classList.remove('ivd-out');d.hidden=false;}
+function ivDetailHide(d){d.dataset.sig='';if(d.hidden||d.classList.contains('ivd-out'))return;
+  const done=()=>{d.classList.remove('ivd-out');d.hidden=true;d.innerHTML='';};if(ivNoMotion()){done();return;}
+  d.classList.add('ivd-out');clearTimeout(d._out);d._out=setTimeout(done,240);}
 function renderInvDetail(force){const d=$('#ivDetail');
   // a background refresh mustn't wipe a form being filled in, or a note being typed
   const sig=IV.add?'add:'+IV.add.mode+':'+(IV.add.key||''):'item:'+IV.open;if(!force&&d.dataset.sig===sig&&!d.hidden&&(IV.add||d.contains(document.activeElement)||ivsDirty(d)))return;d.dataset.sig=sig;
-  if(IV.add){d.hidden=false;d.innerHTML=ivAddHTML();return;}const x=IV.items.find(i=>i.key===IV.open);if(!x){d.hidden=true;d.innerHTML='';d.dataset.sig='';return;}d.hidden=false;
+  ivDetailShow(d);if(IV.add){d.innerHTML=ivAddHTML();return;}const x=IV.items.find(i=>i.key===IV.open);if(!x){ivDetailHide(d);return;}
   const s=x.sum,full=IV.full.get(x.file+'|'+x.mod),sz=s?.showSizes&&s?.sizes?.length,mv=ivStock(x).io.some(m=>m.c);
   const pv=full||x.thumb||x.photo;
   d.innerHTML=`<div class="ivd-b"><div><div class="ivd-pv">${pv?`<img src="${pv}" alt="Sell sheet ${esc(invTitle(x))}" data-ivview title="See the full sell sheet">`:`<div class="iv-ph" style="--c:${esc(s?.theme||'#1F2A44')}">${esc(initials(invTitle(x)))}</div>`}</div>
@@ -5034,7 +5044,7 @@ function renderInvDetail(force){const d=$('#ivDetail');
       <div class="ivd-sec"><h4>My note</h4><textarea class="ivd-note" data-ivnote="${esc(x.key)}" placeholder="Anything to remember: reorder date, supplier, minimums…">${esc(ivm(mk(x)).note)}</textarea></div>
       <div class="ivd-sec"><h4>Folder in Drive</h4><p class="ivd-sentsum" style="margin:0 0 6px"><b>${esc(ivFolderLabel(x.files[0]?.parent)||IV.folder?.name||'')}</b></p><button class="btn sm ghost" type="button" data-ivadd="move" data-k="${esc(x.key)}">Move to another folder…</button></div>
       <div class="ivd-sec"><h4>Files in Drive</h4><div class="ivd-files">${x.files.map(f=>`<a href="${esc(f.link||'https://drive.google.com/file/d/'+encodeURIComponent(f.id)+'/view')}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.kind)} ↗</a>`).join('')}</div><p class="iv-sync" style="margin:8px 0 0">Updated ${esc(DTF_WHEN.format(x.updated))}</p></div></div></div>
-    <div class="ivd-f"><button class="btn sm primary" type="button" data-ivd="edit"${x.kind==='image'?' disabled title="Pictures can\'t be opened in the editor"':''}>Open in editor</button><button class="btn sm" type="button" data-ivd="email"${x.kind==='image'?' disabled':''}>Email this sell sheet</button><span class="spacer"></span><button class="btn sm ghost" type="button" data-ivd="close">Close</button></div>`;
+    <div class="ivd-f"><button class="btn sm primary" type="button" data-ivd="edit"${x.kind==='image'?' disabled title="Pictures can\'t be opened in the editor"':''}>Open in editor</button><button class="btn sm" type="button" data-ivd="email"${x.kind==='image'?' disabled':''}>Email this sell sheet</button></div><button class="btn icon sm ghost ivd-x" type="button" data-ivd="close" aria-label="Close" title="Close">✕</button>`;
   // a sharper picture of the sell sheet for the large preview
   if(!full&&x.files[0]?.kind==='PDF'&&!x.pending&&!x._loading){x._loading=true;const fk=x.file+'|'+x.mod;invToken(false).then(async t=>{if(!t)return;const f=await invDownload(t,{id:x.files[0].id,name:x.files[0].name,mimeType:'application/pdf'});const u=await pdfPage1(await f.arrayBuffer(),900);if(u){IV.full.set(fk,u);if(IV.open===x.key){const im=$('#ivDetail .ivd-pv img');if(im)im.src=u;}}}).catch(()=>{}).finally(()=>{x._loading=false;});}}
 // the in & out form fields: how many, pcs or boxes, which colour, a note (read back by ivIOAct)
